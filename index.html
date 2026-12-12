@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PESTA 79 | Futsal</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#fff;background:#071b16}*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#164b36,#071b16 65%);min-height:100vh}
+header{text-align:center;padding:22px 14px 10px}header h1{margin:0;color:#f5d76e;font-size:clamp(2rem,7vw,4rem);letter-spacing:3px}
+header p{margin:7px 0;color:#c9e4d7;letter-spacing:2px}
+.wrap{max-width:1000px;margin:auto;padding:14px}
+.scoreboard{background:#0b2a20;border:2px solid #d8b84e;border-radius:22px;padding:clamp(16px,4vw,34px);box-shadow:0 15px 50px #0007}
+.status{text-align:center;color:#f5d76e;font-weight:bold;letter-spacing:2px;margin-bottom:20px}
+.teams{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;text-align:center}
+.team{min-width:0}.team h2{font-size:clamp(1rem,4vw,2rem);overflow-wrap:anywhere;margin:0 0 12px}
+.score{font-size:clamp(4rem,16vw,8rem);font-weight:900;line-height:1;color:#fff}
+.vs{font-weight:bold;color:#f5d76e;font-size:1.2rem}
+.timer{text-align:center;margin:25px 0 8px;font-size:clamp(2.5rem,10vw,5rem);font-weight:900;color:#f5d76e;font-variant-numeric:tabular-nums}
+.meta{text-align:center;color:#d1e5da;font-size:1rem}
+.next{text-align:center;margin-top:25px;padding:14px;background:#123d2d;border-radius:12px;color:#f5d76e}
+.panel{margin:24px auto;background:#fff;color:#10251c;border-radius:16px;padding:20px;max-width:700px}
+.panel h2{margin-top:0}.hidden{display:none}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input,button,select{font:inherit;padding:11px;border-radius:8px;border:1px solid #b7c8be;width:100%}
+button{background:#145b3c;color:white;border:0;font-weight:bold;cursor:pointer;margin-top:7px}
+button.secondary{background:#53645c}button.danger{background:#a52d2d}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.small{font-size:.9rem;color:#53645c}.error{color:#a52d2d}
+footer{text-align:center;color:#9ab8a8;padding:20px;font-size:.85rem}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.actions{grid-template-columns:1fr 1fr}.teams{gap:4px}}
+</style>
+</head>
+<body>
+<header><h1>PESTA 79</h1><p>TURNAMEN FUTSAL ANTARKELAS</p></header>
+<main class="wrap">
+<section class="scoreboard">
+ <div class="status" id="status">BELUM DIMULAI</div>
+ <div class="teams">
+  <div class="team"><h2 id="teamA">KELAS 7</h2><div class="score" id="scoreA">0</div></div>
+  <div class="vs">VS</div>
+  <div class="team"><h2 id="teamB">KELAS 8</h2><div class="score" id="scoreB">0</div></div>
+ </div>
+ <div class="timer" id="timer">10:00</div>
+ <div class="meta">BABAK <span id="half">1</span></div>
+ <div class="next">PERTANDINGAN SELANJUTNYA: <strong id="nextMatch">KELAS BERIKUTNYA</strong></div>
+</section>
+
+<section class="panel" id="loginPanel">
+ <h2>Panel Panitia</h2>
+ <p class="small">Login untuk mengatur skor dan pertandingan.</p>
+ <form id="loginForm">
+  <input id="username" placeholder="Username panitia" autocomplete="username" required>
+  <input id="password" type="password" placeholder="Password" autocomplete="current-password" required style="margin-top:8px">
+  <button>Masuk</button>
+ </form><p class="error" id="loginError"></p>
+</section>
+
+<section class="panel hidden" id="adminPanel">
+ <h2>Kontrol Panitia</h2>
+ <div class="grid">
+  <label>Nama tim A<input id="editA" maxlength="32"></label>
+  <label>Nama tim B<input id="editB" maxlength="32"></label>
+  <label>Skor tim A<input id="editScoreA" type="number" min="0" max="99"></label>
+  <label>Skor tim B<input id="editScoreB" type="number" min="0" max="99"></label>
+  <label>Babak<select id="editHalf"><option value="1">Babak 1</option><option value="2">Babak 2</option></select></label>
+  <label>Durasi per babak (menit)<input id="editDuration" type="number" min="1" max="60"></label>
+  <label style="grid-column:1/-1">Pertandingan selanjutnya<input id="editNext"></label>
+ </div>
+ <button id="save">Simpan perubahan</button>
+ <div class="actions">
+  <button id="start">Mulai / Lanjut</button><button class="secondary" id="pause">Jeda</button><button class="secondary" id="reset">Reset waktu</button>
+  <button class="secondary" id="break">Istirahat</button><button class="danger" id="finish">Akhiri pertandingan</button><button class="secondary" id="logout">Keluar</button>
+ </div>
+ <p class="small">Perubahan skor dan waktu akan tampil langsung di layar publik.</p>
+ <p class="error" id="adminError"></p>
+</section>
+</main>
+<footer>PESTA 79 • Sistem papan skor futsal</footer>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let current=null;
+function fmt(n){n=Math.max(0,n|0);return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0")}
+function render(s){
+ current=s;$("teamA").textContent=s.teams[0];$("teamB").textContent=s.teams[1];
+ $("scoreA").textContent=s.scoreA;$("scoreB").textContent=s.scoreB;
+ $("half").textContent=s.half;$("timer").textContent=fmt(s.remaining);
+ $("status").textContent=s.status;$("nextMatch").textContent=s.nextMatch;
+ if(!$("adminPanel").classList.contains("hidden")) fillForm(s);
+}
+function fillForm(s){
+ $("editA").value=s.teams[0];$("editB").value=s.teams[1];$("editScoreA").value=s.scoreA;
+ $("editScoreB").value=s.scoreB;$("editHalf").value=s.half;$("editDuration").value=Math.round(s.duration/60);
+ $("editNext").value=s.nextMatch;
+}
+async function api(path,body){
+ const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+ const data=await r.json();if(!r.ok)throw new Error(data.error||"Terjadi kesalahan");return data;
+}
+async function checkSession(){
+ const r=await fetch("/api/session");const s=await r.json();
+ $("loginPanel").classList.toggle("hidden",s.authenticated);
+ $("adminPanel").classList.toggle("hidden",!s.authenticated);
+ if(s.authenticated&&current)fillForm(current);
+}
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("loginError").textContent="";
+ try{await api("/api/login",{username:$("username").value,password:$("password").value});$("password").value="";await checkSession()}
+ catch(err){$("loginError").textContent=err.message}
+});
+$("save").onclick=async()=>{
+ try{await api("/api/update",{teams:[$("editA").value,$("editB").value],scoreA:Number($("editScoreA").value),scoreB:Number($("editScoreB").value),half:Number($("editHalf").value),duration:Number($("editDuration").value)*60,nextMatch:$("editNext").value});$("adminError").textContent=""}
+ catch(e){$("adminError").textContent=e.message}
+};
+for(const [id,action] of [["start","start"],["pause","pause"],["reset","reset"],["break","break"],["finish","finish"]]){
+ $(id).onclick=async()=>{try{await api("/api/update",{action});$("adminError").textContent=""}catch(e){$("adminError").textContent=e.message}};
+}
+$("logout").onclick=async()=>{try{await api("/api/logout");await checkSession()}catch(e){$("adminError").textContent=e.message}};
+const socket=io();socket.on("state",render);
+fetch("/api/state").then(r=>r.json()).then(render);checkSession();
+</script>
+</body></html>
