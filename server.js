@@ -87,11 +87,14 @@ app.post("/api/update", requireAdmin, (req, res) => {
   }
   if (Number.isInteger(b.scoreA)) state.scoreA = Math.max(0, Math.min(99, b.scoreA));
   if (Number.isInteger(b.scoreB)) state.scoreB = Math.max(0, Math.min(99, b.scoreB));
-  if (Number.isInteger(b.half)) state.half = Math.max(1, Math.min(2, b.half));
+  if (Number.isInteger(b.half)) state.half = Math.max(1, Math.min(3, b.half));
   if (typeof b.nextMatch === "string") state.nextMatch = b.nextMatch.slice(0, 60);
   if (Number.isInteger(b.duration) && b.duration >= 60 && b.duration <= 3600) {
-    state.duration = b.duration;
-    if (!state.running) state.remaining = b.duration;
+    // Jangan reset waktu jika durasi tidak berubah.
+    if (b.duration !== state.duration) {
+      state.duration = b.duration;
+      if (!state.running) state.remaining = b.duration;
+    }
   }
   if (typeof b.status === "string" && ["BELUM DIMULAI", "LIVE", "ISTIRAHAT", "SELESAI"].includes(b.status)) {
     state.status = b.status;
