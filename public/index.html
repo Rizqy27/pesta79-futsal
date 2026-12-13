@@ -112,8 +112,18 @@ $("loginForm").addEventListener("submit",async e=>{
  catch(err){$("loginError").textContent=err.message}
 });
 $("save").onclick=async()=>{
- try{await api("/api/update",{teams:[$("editA").value,$("editB").value],scoreA:Number($("editScoreA").value),scoreB:Number($("editScoreB").value),half:Number($("editHalf").value),duration:Number($("editDuration").value)*60,nextMatch:$("editNext").value});$("adminError").textContent=""}
- catch(e){$("adminError").textContent=e.message}
+  try{
+    await api("/api/update",{
+      teams:[$("editA").value,$("editB").value],
+      scoreA:Number($("editScoreA").value),
+      scoreB:Number($("editScoreB").value),
+      half:Number($("editHalf").value),
+      nextMatch:$("editNext").value
+    });
+    $("adminError").textContent="";
+  }catch(e){
+    $("adminError").textContent=e.message;
+  }
 };
 for(const [id,action] of [["start","start"],["pause","pause"],["reset","reset"],["break","break"],["finish","finish"]]){
  $(id).onclick=async()=>{try{await api("/api/update",{action});$("adminError").textContent=""}catch(e){$("adminError").textContent=e.message}};
