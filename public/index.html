@@ -118,6 +118,7 @@ $("save").onclick=async()=>{
       scoreA:Number($("editScoreA").value),
       scoreB:Number($("editScoreB").value),
       half:Number($("editHalf").value),
+      duration:Number($("editDuration").value)*60,
       nextMatch:$("editNext").value
     });
     $("adminError").textContent="";
